@@ -334,7 +334,7 @@ The MQTT log topic `heatingpump/debug` only carries warnings and errors. The API
 | `select.heatingpump_manager_sg_ready_state` | 1 - EVU Sperre, 2 - Normal, 3 - Empfohlen, 4 - Zwang |
 | `select.heatingpump_manager_sg_ready_normal_mode` | Tagbetrieb (default), Automatik: mode written in SG Ready state 2, see SG_READY.md |
 
-### DHW Time Program (WPMW II, text entities)
+### DHW Time Program (WPMW II and WPL9, text entities)
 
 On WPL13E, WPL18E and TTL 33 the DHW program of the manager (`W_WASSERPROG_1_<day>` with
 `_SCHALT_2` and `_SCHALT_3`, three periods per day) is read every 10 minutes and shown as one entity
@@ -351,6 +351,11 @@ per day, e.g. `text.heatingpump_ww_programm_mo`:
 - The heating program of heating circuit 1 (`HEIZPROG_1_<day>`, manager) is shown the same way,
   e.g. `text.heatingpump_heiz_programm_mo` (WPL13E, WPL18E). `00:00-24:00`
   keeps the day setpoint around the clock in `Automatik`.
+- WPL9 (WPM3): the DHW program and the heating program of circuit 1 are read from the MANAGER
+  (0x480) and shown the same way, writable (`wpm3TimePrograms`). Assumption: the WPM3 keeps them
+  like the WPMW II. Each write is checked by the paced read-back, but a change has not yet been
+  compared with the WPM display; check one change on the display before relying on it, or build
+  with `read_only: "true"`. The WPL9 has no circuit 2 program.
 - The heating program of heating circuit 2 (mixer circuit) follows the same format, e.g.
   `text.heatingpump_heiz_programm_hk2_mo`. The WPMW II keeps it as `HEIZPROG_1_<day>`
   on the virtual member `MISCHERMODUL_3` (0x602), not as `HEIZPROG_2` on the manager. Without a period

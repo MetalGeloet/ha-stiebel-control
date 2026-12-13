@@ -87,6 +87,56 @@ extern const SignalRequest signalRequests[] = {
     {"AUSSEN_FROSTTEMP",              FREQ_60MIN, cm_manager      },
     {"LAUFZEIT_2WE",                  FREQ_30MIN, cm_manager      },
 
+    // clang-format off: hand-aligned rows like the rest of the table
+    // ========================================================================
+    // TIME PROGRAMS on the MANAGER (0x480): DHW and heating circuit 1, three periods per day.
+    // Shown as one text per day (time_programs.h). Names and member as in signal_requests_wpl13e.h;
+    // Assumption: the WPM3 MANAGER keeps them like the WPMW II; W_WASSERPROG_1_FR answered a valid
+    // period (11:30-15:00) on a WPL 09 ACS classic. Writes are not yet checked on the display.
+    // ========================================================================
+    {"W_WASSERPROG_1_MO",             FREQ_10MIN, cm_manager      },
+    {"W_WASSERPROG_1_MO_SCHALT_2",    FREQ_10MIN, cm_manager      },
+    {"W_WASSERPROG_1_MO_SCHALT_3",    FREQ_10MIN, cm_manager      },
+    {"W_WASSERPROG_1_DI",             FREQ_10MIN, cm_manager      },
+    {"W_WASSERPROG_1_DI_SCHALT_2",    FREQ_10MIN, cm_manager      },
+    {"W_WASSERPROG_1_DI_SCHALT_3",    FREQ_10MIN, cm_manager      },
+    {"W_WASSERPROG_1_MI",             FREQ_10MIN, cm_manager      },
+    {"W_WASSERPROG_1_MI_SCHALT_2",    FREQ_10MIN, cm_manager      },
+    {"W_WASSERPROG_1_MI_SCHALT_3",    FREQ_10MIN, cm_manager      },
+    {"W_WASSERPROG_1_DO",             FREQ_10MIN, cm_manager      },
+    {"W_WASSERPROG_1_DO_SCHALT_2",    FREQ_10MIN, cm_manager      },
+    {"W_WASSERPROG_1_DO_SCHALT_3",    FREQ_10MIN, cm_manager      },
+    {"W_WASSERPROG_1_FR",             FREQ_10MIN, cm_manager      },
+    {"W_WASSERPROG_1_FR_SCHALT_2",    FREQ_10MIN, cm_manager      },
+    {"W_WASSERPROG_1_FR_SCHALT_3",    FREQ_10MIN, cm_manager      },
+    {"W_WASSERPROG_1_SA",             FREQ_10MIN, cm_manager      },
+    {"W_WASSERPROG_1_SA_SCHALT_2",    FREQ_10MIN, cm_manager      },
+    {"W_WASSERPROG_1_SA_SCHALT_3",    FREQ_10MIN, cm_manager      },
+    {"W_WASSERPROG_1_SO",             FREQ_10MIN, cm_manager      },
+    {"W_WASSERPROG_1_SO_SCHALT_2",    FREQ_10MIN, cm_manager      },
+    {"W_WASSERPROG_1_SO_SCHALT_3",    FREQ_10MIN, cm_manager      },
+    {"HEIZPROG_1_MO",                 FREQ_10MIN, cm_manager      },
+    {"HEIZPROG_1_MO_SCHALT_2",        FREQ_10MIN, cm_manager      },
+    {"HEIZPROG_1_MO_SCHALT_3",        FREQ_10MIN, cm_manager      },
+    {"HEIZPROG_1_DI",                 FREQ_10MIN, cm_manager      },
+    {"HEIZPROG_1_DI_SCHALT_2",        FREQ_10MIN, cm_manager      },
+    {"HEIZPROG_1_DI_SCHALT_3",        FREQ_10MIN, cm_manager      },
+    {"HEIZPROG_1_MI",                 FREQ_10MIN, cm_manager      },
+    {"HEIZPROG_1_MI_SCHALT_2",        FREQ_10MIN, cm_manager      },
+    {"HEIZPROG_1_MI_SCHALT_3",        FREQ_10MIN, cm_manager      },
+    {"HEIZPROG_1_DO",                 FREQ_10MIN, cm_manager      },
+    {"HEIZPROG_1_DO_SCHALT_2",        FREQ_10MIN, cm_manager      },
+    {"HEIZPROG_1_DO_SCHALT_3",        FREQ_10MIN, cm_manager      },
+    {"HEIZPROG_1_FR",                 FREQ_10MIN, cm_manager      },
+    {"HEIZPROG_1_FR_SCHALT_2",        FREQ_10MIN, cm_manager      },
+    {"HEIZPROG_1_FR_SCHALT_3",        FREQ_10MIN, cm_manager      },
+    {"HEIZPROG_1_SA",                 FREQ_10MIN, cm_manager      },
+    {"HEIZPROG_1_SA_SCHALT_2",        FREQ_10MIN, cm_manager      },
+    {"HEIZPROG_1_SA_SCHALT_3",        FREQ_10MIN, cm_manager      },
+    {"HEIZPROG_1_SO",                 FREQ_10MIN, cm_manager      },
+    {"HEIZPROG_1_SO_SCHALT_2",        FREQ_10MIN, cm_manager      },
+    {"HEIZPROG_1_SO_SCHALT_3",        FREQ_10MIN, cm_manager      },
+    // clang-format on
     // Matched to WPM display photos and targeted CAN reads, 2026-11-15.
     {"LAUFZEIT_VD_HEIZEN",            FREQ_10MIN, cm_heizmodul_wpl},
     {"LAUFZEIT_VD_WW",                FREQ_10MIN, cm_heizmodul_wpl},

@@ -2898,7 +2898,7 @@ TEST_CASE("dhwprog: signal names, decoded values and day text (#82)", "[dhwprog]
 
 TEST_CASE("DHW program: three periods form one text per day, commands write changes only (#82)", "[dhwprog]") {
     resetDiscoveryState();
-    if (!isWpmw2Model()) {   // WPMW II only; the test build of other models skips this
+    if (!kModel.timePrograms()) {  // WPMW II and WPL9 only; the test build of other models skips this
         updateSensor(CanMembers[cm_manager], GetElsterIndex("W_WASSERPROG_1_MO"), "06:30-23:00");
         CHECK_FALSE(mqttTopicPublished("dhw_program/mo/state"));
         return;
@@ -2909,6 +2909,7 @@ TEST_CASE("DHW program: three periods form one text per day, commands write chan
     updateSensor(CanMembers[cm_manager], GetElsterIndex("W_WASSERPROG_1_MO_SCHALT_3"), "not used time domain");
     CHECK(mqttFindPayload("dhw_program/mo/state") == "06:30-23:00");
     CHECK_FALSE(mqttTopicPublished("MANAGER/W_WASSERPROG_1_MO/state"));   // no raw sensor
+    if (kModel.wpm3TimePrograms) CHECK(dhwProgramWritable());             // WPL9: text entities take commands
 
     if (dhwProgramWritable()) {
         CHECK(handleDhwProgramCommand(0, "11:00-17:00"));
@@ -2940,8 +2941,19 @@ TEST_CASE("DHW program: three periods form one text per day, commands write chan
         CHECK(std::string(pacedWrites[0].value) == "00:00-24:00");
         pacedWriteCount = 0;
     }
-    // heating program of circuit 2 (mixer circuit): HEIZPROG_1 on MISCHERMODUL_3 (0x602)
+    // heating program of circuit 2 (mixer circuit): HEIZPROG_1 on MISCHERMODUL_3 (0x602), WPMW II only
     mqtt_client_instance().clear();
+    if (!isWpmw2Model()) {  // WPM3 (WPL9): no circuit 2 program, no text and no write
+        updateSensor(CanMembers[cm_mischermodul_3], GetElsterIndex("HEIZPROG_1_MO"), "06:00-22:00");
+        updateSensor(CanMembers[cm_mischermodul_3], GetElsterIndex("HEIZPROG_1_MO_SCHALT_2"), "not used time domain");
+        updateSensor(CanMembers[cm_mischermodul_3], GetElsterIndex("HEIZPROG_1_MO_SCHALT_3"), "not used time domain");
+        CHECK_FALSE(mqttTopicPublished("heating_program_2/mo/state"));
+        pacedWriteCount = 0;
+        CHECK_FALSE(handleHeating2ProgramCommand(0, "00:00-24:00"));
+        CHECK(pacedWriteCount == 0);
+        resetDiscoveryState();
+        return;
+    }
     updateSensor(CanMembers[cm_mischermodul_3], GetElsterIndex("HEIZPROG_1_MO"), "06:00-22:00");
     updateSensor(CanMembers[cm_mischermodul_3], GetElsterIndex("HEIZPROG_1_MO_SCHALT_2"), "not used time domain");
     updateSensor(CanMembers[cm_mischermodul_3], GetElsterIndex("HEIZPROG_1_MO_SCHALT_3"), "not used time domain");

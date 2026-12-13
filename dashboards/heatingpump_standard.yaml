@@ -9,8 +9,9 @@
 # renames of display names no longer change them. Installs from before 2.8 keep the IDs
 # HA gave them then (derived from the display name): search for the entity under
 # Settings → Entities and adjust the ID here, or rename the entity ID in HA. Signals your
-# model does not provide are simply not created; remove those rows. Heating circuit 2,
-# the room temperatures per circuit and the time programs exist on WPMW II models.
+# model does not provide are simply not created; remove those rows. Heating circuit 2 and
+# the room temperatures per circuit exist on WPMW II models; the time programs on WPMW II
+# models and the WPL9 (DHW and circuit 1).
 #
 # Cards: the views Übersicht, Verlauf, Energie and Diagnose use built-in cards only. The view
 # "Heizkreise" also uses the heating curve and week program cards from
