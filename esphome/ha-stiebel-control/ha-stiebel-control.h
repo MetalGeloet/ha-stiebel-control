@@ -133,7 +133,7 @@ void updateSensor(const CanMember &cm, const ElsterIndex *ei, const std::string 
         return;
     }
     pacedWriteNoteValue(cm, ei, value);
-    if (isWpmw2Model() && timeProgramUpdate(cm, ei->Name, value)) return;   // shown as one text per day
+    if (kModel.timePrograms() && timeProgramUpdate(cm, ei->Name, value)) return;  // shown as one text per day
     if (isIgnoredOnWpl13e(ei->Name)) return;
     if (isWpmw2Model() && strcmp(cm.Name, "HEIZMODUL") == 0) lastHeizmodulFrameMs = millis();
     // Bool fields carrying other bits decode to "?"; HA rejects that payload for a

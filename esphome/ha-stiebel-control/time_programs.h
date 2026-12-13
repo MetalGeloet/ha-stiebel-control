@@ -21,10 +21,11 @@
 #include "paced_writes.h"
 
 // ============================================================================
-// TIME PROGRAMS (WPMW II): DHW (#82) and heating circuit 1
+// TIME PROGRAMS (WPMW II, WPM3 on WPL9): DHW (#82) and heating circuit 1
 // ============================================================================
 // One text per day in Home Assistant, from the three periods <prefix><day>(_SCHALT_2/3) on the
-// manager. Read on all WPMW II models; writable where the write was tested on the display.
+// manager. Read on all WPMW II models and the WPL9 (WPM3); writable where the write was tested on
+// the display, and on the WPL9, where the paced read-back checks each write (display check open).
 struct DhwProgramDay {
     std::string period[dhwprog::PERIODS];
     uint8_t known = 0;          // bit per period read
@@ -62,8 +63,11 @@ inline bool dhwProgramWritable() {
 #ifdef HA_READ_ONLY_true
     return false;
 #endif
-    return isWpmw2Model() && kModel.wpmw2WritesVerified;
+    return kModel.timeProgramsWritable();
 }
+
+// Heating circuit 2 (MISCHERMODUL_3) is a WPMW II program; the WPM3 (WPL9) has DHW and circuit 1.
+inline bool timeProgramApplies(int prog) { return prog != TP_HEATING2 || !kModel.wpm3TimePrograms; }
 
 inline bool publishTimeProgramDiscovery(int prog, int day) {
     const TimeProgramDef& def = TIME_PROGRAMS[prog];
@@ -108,6 +112,7 @@ inline void dhwProgramRepublish() {
 // A program period from its member? Then it updates that day's text (no raw sensor).
 inline bool timeProgramUpdate(const CanMember& cm, const char* signal, const std::string& value) {
     for (int prog = 0; prog < TP_COUNT; prog++) {
+        if (!timeProgramApplies(prog)) continue;
         if (CanMembers[TIME_PROGRAMS[prog].member].CanId != cm.CanId) continue;
         int day, slot;
         if (!dhwprog::parseSignalName(signal, day, slot, TIME_PROGRAMS[prog].prefix)) continue;
@@ -125,8 +130,8 @@ inline bool timeProgramUpdate(const CanMember& cm, const char* signal, const std
 // writes nothing and sends the current program back, so HA shows what the heat pump has.
 inline bool handleTimeProgramCommand(int prog, int day, const std::string& payload) {
     if (prog < 0 || prog >= TP_COUNT || day < 0 || day >= dhwprog::DAYS) return false;
-    if (!dhwProgramWritable()) {
-        ESP_LOGW("PROGRAM", "time programs are read-only on this model");
+    if (!dhwProgramWritable() || !timeProgramApplies(prog)) {
+        ESP_LOGW("PROGRAM", "time program not writable on this model");
         return false;
     }
     std::vector<dhwprog::Period> periods;

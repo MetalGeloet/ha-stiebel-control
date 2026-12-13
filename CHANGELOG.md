@@ -7,6 +7,15 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 
 ## [Unreleased]
 
+### Added
+
+- WPL9 (WPM3): DHW program and heating program of circuit 1 as one text entity per day
+  (`text.heatingpump_ww_programm_<day>`, `text.heatingpump_heiz_programm_<day>`), read from the MANAGER
+  (0x480) every 10 minutes with all three periods and writable with the same checks as on the WPMW II.
+  The "Heizprogramm" and DHW program cards of the standard dashboard now work on the WPL9. Writes are
+  checked by read-back but not yet against the WPM display: change one period, check it on the display,
+  and build with `read_only: "true"` if it does not arrive.
+
 ### Changed
 
 - `wpla7` reads the WPM display counters (`wpmDisplayCounters`, `HA_HAS_WPM_DISPLAY_COUNTERS`) from
@@ -27,6 +36,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
   (0x514). COP uses NHZ heat on both sides (with NHZ at 0 the formula reduces to heat / electricity).
   Check Energy dashboard and `utility_meter` sources, and remove obsolete retained discovery configs as
   described in [WPL9 counter migration](docs/WPL9_COUNTER_MIGRATION.md).
+
+### Upgrade notes — WPL9 time programs
+
+- Raw program sensors such as `sensor.heatingpump_manager_w_wasserprog_1_fr` or
+  `..._heizprog_1_<day>` are no longer updated; the per-day text entities replace them. Delete the old
+  sensors in HA once the text entities show values.
 
 ## [2.9.0] — 2026-12-01
 

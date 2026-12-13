@@ -18,6 +18,13 @@ Bereitschaftsbetrieb, Programmbetrieb, Komfortbetrieb, ECO-Betrieb and
 Warmwasserbetrieb. ECO was clarified explicitly. The two former short names
 Bereitschaft/Warmwasser remain MQTT command aliases for the migration release.
 
+Time programs: the DHW program (`W_WASSERPROG_1_<day>`) and the heating program of
+circuit 1 (`HEIZPROG_1_<day>`), each with `_SCHALT_2`/`_SCHALT_3`, are polled on the
+MANAGER (0x480) and shown as one writable text entity per day, as on the WPMW II
+(see [CONFIGURATION.md](CONFIGURATION.md), "DHW Time Program"). The MANAGER answered
+`W_WASSERPROG_1_FR` with a valid period on a WPL 09 ACS classic. Write acceptance on
+the WPM display has not been checked yet.
+
 
 The owner built and installed this profile with ESPHome 2026.10.1. Live MQTT
 observations and Home Assistant checks on 2026-10-29 confirmed fresh valid feedback

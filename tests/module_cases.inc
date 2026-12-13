@@ -141,17 +141,20 @@ TEST_CASE("time program: member and name select the program, -255 is ignored", "
     CHECK(timeProgramUpdate(mgr, "W_WASSERPROG_1_SA", "-255"));
     CHECK(timeProgram[TP_DHW][5].known == 0);
 
-    // CONFIGURATION.md: circuit 2 is HEIZPROG_1 on MISCHERMODUL_3 (0x602), circuit 1 on the manager
+    // CONFIGURATION.md: circuit 2 is HEIZPROG_1 on MISCHERMODUL_3 (0x602), circuit 1 on the manager.
+    // The WPM3 (WPL9) has no circuit 2 program: its frames stay raw signals, no text.
+    const bool hk2Program = timeProgramApplies(TP_HEATING2);
     for (const char* s : {"HEIZPROG_1_SO", "HEIZPROG_1_SO_SCHALT_2", "HEIZPROG_1_SO_SCHALT_3"})
-        CHECK(timeProgramUpdate(hk2, s, std::strcmp(s, "HEIZPROG_1_SO") == 0 ? "05:00-21:00" : "not used time domain"));
-    CHECK(mmPayload(kRoot + "/heating_program_2/so/state") == "05:00-21:00");
+        CHECK(timeProgramUpdate(hk2, s, std::strcmp(s, "HEIZPROG_1_SO") == 0 ? "05:00-21:00" : "not used time domain") ==
+              hk2Program);
+    CHECK(mmCount(kRoot + "/heating_program_2/so/state") == (hk2Program ? 1 : 0));
+    if (hk2Program) CHECK(mmPayload(kRoot + "/heating_program_2/so/state") == "05:00-21:00");
     CHECK(mmCount(kRoot + "/heating_program/so/state") == 0);
     for (const char* s : {"HEIZPROG_1_SO", "HEIZPROG_1_SO_SCHALT_2", "HEIZPROG_1_SO_SCHALT_3"})
         CHECK(timeProgramUpdate(mgr, s, std::strcmp(s, "HEIZPROG_1_SO") == 0 ? "00:00-24:00" : "not used time domain"));
     CHECK(mmPayload(kRoot + "/heating_program/so/state") == "00:00-24:00");
-    CHECK(mmPayload(kRoot + "/heating_program_2/so/state") == "05:00-21:00");
     const std::string comp = dhwProgramWritable() ? "text" : "sensor";
-    CHECK(mmCount("homeassistant/" + comp + "/" + kRoot + "/stiebel_heiz_programm_hk2_so/config") == 1);
+    CHECK(mmCount("homeassistant/" + comp + "/" + kRoot + "/stiebel_heiz_programm_hk2_so/config") == (hk2Program ? 1 : 0));
     CHECK(mmCount("homeassistant/" + comp + "/" + kRoot + "/stiebel_heiz_programm_so/config") == 1);
     resetDiscoveryState();
 }
@@ -171,13 +174,24 @@ TEST_CASE("time program command: range check, only changed periods are written",
         resetDiscoveryState();
         return;
     }
-    // last program and last day are valid
-    CHECK(handleTimeProgramCommand(TP_HEATING2, dhwprog::DAYS - 1, "06:00-08:00"));
-    CHECK(pacedWriteCount == 3);   // nothing read yet: every period is written
-    REQUIRE(pacedWriteCount >= 1);
-    CHECK(std::string(pacedWrites[0].ei->Name) == "HEIZPROG_1_SO");
-    CHECK(pacedWrites[0].writeCm == &CanMembers[cm_mischermodul_3]);
-    CHECK(std::string(pacedWrites[0].value) == "06:00-08:00");
+    if (timeProgramApplies(TP_HEATING2)) {
+        // last program and last day are valid
+        CHECK(handleTimeProgramCommand(TP_HEATING2, dhwprog::DAYS - 1, "06:00-08:00"));
+        CHECK(pacedWriteCount == 3);  // nothing read yet: every period is written
+        REQUIRE(pacedWriteCount >= 1);
+        CHECK(std::string(pacedWrites[0].ei->Name) == "HEIZPROG_1_SO");
+        CHECK(pacedWrites[0].writeCm == &CanMembers[cm_mischermodul_3]);
+        CHECK(std::string(pacedWrites[0].value) == "06:00-08:00");
+    } else {  // WPM3 (WPL9): no circuit 2 program, nothing is written to MISCHERMODUL_3
+        CHECK_FALSE(handleTimeProgramCommand(TP_HEATING2, dhwprog::DAYS - 1, "06:00-08:00"));
+        CHECK(pacedWriteCount == 0);
+        // circuit 1 on the manager: last day is valid
+        CHECK(handleTimeProgramCommand(TP_HEATING, dhwprog::DAYS - 1, "06:00-08:00"));
+        CHECK(pacedWriteCount == 3);
+        REQUIRE(pacedWriteCount >= 1);
+        CHECK(std::string(pacedWrites[0].ei->Name) == "HEIZPROG_1_SO");
+        CHECK(pacedWrites[0].writeCm == &CanMembers[cm_manager]);
+    }
     pacedWriteCount = 0;
 
     const CanMember& mgr = CanMembers[cm_manager];

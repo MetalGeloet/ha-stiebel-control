@@ -93,13 +93,18 @@ struct ModelProfile {
 
     bool wpmProgramLabels = false;    // WPL9 controller mode vocabulary
     bool wpmDisplayCounters = false;  // WPM counter family at 0x514
+    bool wpm3TimePrograms = false;    // DHW and heating circuit 1 programs on the WPM3 MANAGER (WPL9):
+                                      // read like WPMW II; writes not yet checked on the display
 
     constexpr bool heatingCurveWritable() const { return canBRoutes || wpmw2WritesVerified; }
+    // Time programs as one text per day (DHW, heating circuit 1; circuit 2 only on WPMW II)
+    constexpr bool timePrograms() const { return wpmw2 || wpm3TimePrograms; }
+    constexpr bool timeProgramsWritable() const { return wpmw2WritesVerified || wpm3TimePrograms; }
 };
 
 //                                       wpmw2  verified single canB   canBDhw perMember ignoreIws dhwActualCanb kesselVd kesselDefrost
 inline constexpr ModelProfile kProfileGeneric{false, false,   false, false, false,  false,    false,    false,        false,   false};
-inline constexpr ModelProfile kProfileWpl9{false, false, false, false, true, false, false, false, false, false, true, true};
+inline constexpr ModelProfile kProfileWpl9{false, false, false, false, true, false, false, false, false, false, true, true, true};
 inline constexpr ModelProfile kProfileWpl13e {true,  true,    false, false, false,  false,    true,     false,        false,   false};
 inline constexpr ModelProfile kProfileWpl17  {false, false,   true,  true,  false,  true,     false,    false,        false,   false};
 // WPL18E polls the wpl13e table; WPMW II writes are not checked on its display yet

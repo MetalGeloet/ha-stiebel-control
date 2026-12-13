@@ -156,7 +156,7 @@ Change the `@vX.Y.Z` tag in your local `heatingpump.yaml` to the new release and
 - **Writable controls** — DHW and room temperature setpoints (circuits I–III + night), operating mode, SG Ready state via HA entities or MQTT
 - **Multilingual** — entity display names in German (default) or English; set `language: "EN"` in `heatingpump.yaml`
 - **Calculated sensors** — COP (hot water / heating / total), Delta-T, compressor status and daily statistics, defrost running
-- **Time programs (WPMW II)** — DHW program and heating program of circuit 1 as one text entity per day, writable with validation
+- **Time programs (WPMW II, WPL9)** — DHW program and heating program of circuit 1 as one text entity per day, writable with validation
 - **Date/time sync** — set heat pump clock from HA via buttons
 - **Thermostat cards** — MQTT climate entities for heating (room setpoint + operating mode as presets) and hot water
 - **Fault text** — the heat pump's fault code as plain text with a remedy hint (attribute)
