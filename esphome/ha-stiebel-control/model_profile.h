@@ -58,6 +58,11 @@
 #if HA_MODEL_ID == HA_MODEL_ID_wpla7
   #define HA_CONTROLLER_WPLA
 #endif
+// WPL 9 (WPM3): refrigerant-circuit registers of the HEIZMODUL (pressures, superheat, evaporator
+// temperature) in the signal table, decoded like the WPMW II / WPL-A rows
+#if HA_MODEL_ID == HA_MODEL_ID_wpl9
+  #define HA_CONTROLLER_WPL9
+#endif
 // WPL family registers (CAN-B models and WPM3) in the signal table
 #if HA_MODEL_ID == HA_MODEL_ID_wpl17 || HA_MODEL_ID == HA_MODEL_ID_wpl23 || \
     HA_MODEL_ID == HA_MODEL_ID_wpl10ac || HA_MODEL_ID == HA_MODEL_ID_wpc7 || \
