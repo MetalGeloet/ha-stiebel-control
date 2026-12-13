@@ -43,6 +43,23 @@ extern const SignalRequest signalRequests[] = {
     // Unresolved on WPL9: fresh '?' responses, HA unknown; not proof of inactive.
     {"ABTAUUNGAKTIV",                 FREQ_1MIN,  cm_heizmodul    },
 
+    // Added after CAN scan 2026-12-12 (WPL 09 ACS classic): the HEIZMODUL answers these.
+    {"FEHLERMELDUNG",                 FREQ_1MIN,  cm_heizmodul    },
+    {"HEISSGAS_TEMP",                 FREQ_1MIN,   cm_heizmodul    }, // degC (0x0265)
+    {"ANZEIGE_HOCHDRUCK",             FREQ_1MIN,   cm_heizmodul    }, // bar (0x07a6), needs HA_CONTROLLER_WPL9 in ElsterTable.h
+    {"ANZEIGE_NIEDERDRUCK",           FREQ_1MIN,   cm_heizmodul    }, // bar (0x07a7)
+    {"VERDAMPFERISTTEMP_KOMPENSIERT", FREQ_1MIN,   cm_heizmodul    }, // degC (0x07a9)
+    {"SOLLWERT_UEBERHITZUNG",         FREQ_10MIN,  cm_heizmodul    }, // K (0x07f3)
+    {"ISTWERT_UEBERHITZUNG_VERDAMPFER", FREQ_1MIN, cm_heizmodul    }, // K (0x07f4)
+    {"STARTS_ABTAUUNG",               FREQ_30MIN, cm_heizmodul    }, // defrost count (0x0806)
+    {"ZEITDAUER_LETZTE_ABTAUUNG",     FREQ_1MIN, cm_heizmodul    }, // last defrost duration (0x0807)
+    {"LAUFZEIT_DHC1",                 FREQ_60MIN, cm_heizmodul    }, // booster heater stage 1 hours (0x0259)
+    {"LAUFZEIT_DHC2",                 FREQ_60MIN, cm_heizmodul    }, // booster heater stage 2 hours (0x025a)
+    {"LZ_DHC12",                      FREQ_60MIN, cm_heizmodul    }, // booster heater stage 1+2 hours (0x0805)
+
+    // KESSEL (0x180): flow rate, answered with 1218 = 12.18 l/min in the scan
+    {"VOLUMENSTROM_WPC7",             FREQ_30S,   cm_kessel       }, // l/min (0x0673)
+
     // MANAGER/WW_ECO is also not validated on WPL9 (fresh -255).
     // Its template-triggered read is disabled for this model in common.yaml.
 
@@ -56,6 +73,19 @@ extern const SignalRequest signalRequests[] = {
     // Restore the previously used MANAGER return-temperature source.
     // KESSEL returned fresh -255; valid MANAGER feedback was confirmed live.
     {"RUECKLAUFISTTEMP",              FREQ_30S,   cm_manager      },
+
+    // Settings and limits (MANAGER answers all of them, rarely change). Intervals match signal_requests_wpl13e.h.
+    {"HEIZKURVE",                     FREQ_10MIN, cm_manager      },
+    {"GEBAEUDEART",                   FREQ_10MIN, cm_manager      },
+    {"SW_AUSSENTEMP",                 FREQ_30MIN, cm_manager      },
+    {"BIVALENTPARALLELTEMPERATUR_HZG",   FREQ_60MIN, cm_manager   },
+    {"BIVALENTPARALLELTEMPERATUR_WW",    FREQ_60MIN, cm_manager   },
+    {"BIVALENZALTERNATIVTEMPERATUR_HZG", FREQ_60MIN, cm_manager   },
+    {"BIVALENZALTERNATIVTEMPERATUR_WW",  FREQ_60MIN, cm_manager   },
+    {"MAX_HEIZUNG_TEMP",              FREQ_60MIN, cm_manager      },
+    {"MAX_TEMP_KESSEL",               FREQ_60MIN, cm_manager      },
+    {"AUSSEN_FROSTTEMP",              FREQ_60MIN, cm_manager      },
+    {"LAUFZEIT_2WE",                  FREQ_30MIN, cm_manager      },
 
     // Matched to WPM display photos and targeted CAN reads, 2026-11-15.
     {"LAUFZEIT_VD_HEIZEN",            FREQ_10MIN, cm_heizmodul_wpl},
