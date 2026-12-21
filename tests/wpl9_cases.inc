@@ -19,23 +19,23 @@ TEST_CASE("model routes preserve defaults and WPL17 ownership", "[routes]") {
     CHECK(room.readMember == cm_manager);
 }
 
-TEST_CASE("WPL9 DHW writes and feedback use CAN-B", "[routes]") {
-    auto primary = resolveSignalRoute(kProfileWpl9, 0x0013, cm_manager);
-    auto secondary = resolveSignalRoute(kProfileWpl9, 0x0a06, cm_manager);
-    CHECK(primary.writeMember == cm_kessel_canb);
-    CHECK(primary.readMember == cm_kessel_canb);
-    CHECK(primary.stateMember == cm_kessel_canb);
-    CHECK(secondary.writeMember == cm_kessel_canb);
-    CHECK(secondary.readMember == cm_kessel_canb);
-    CHECK(secondary.stateMember == cm_kessel_canb);
+TEST_CASE("WPL9 DHW writes and feedback use the MANAGER", "[routes]") {
+    // Bus scan of 2026-12-06: the MANAGER (0x480) answers EINSTELL_SPEICHERSOLLTEMP 0x0013 = 50.0
+    // and EINSTELL_SPEICHERSOLLTEMP2 0x0a06 = 47.5; writes on KESSEL_CANB did not change the WPM.
+    CHECK_FALSE(kProfileWpl9.canBDhwRoutes);
+    for (uint16_t index : {0x0013, 0x0a06}) {
+        auto r = resolveSignalRoute(kProfileWpl9, index, cm_manager);
+        CHECK(r.writeMember == cm_manager);
+        CHECK(r.readMember == cm_manager);
+        CHECK(r.stateMember == cm_manager);
+    }
 }
 
 TEST_CASE("configured DHW commands send short and extended register frames", "[routes][can]") {
-    const bool wpl9 = std::strcmp(HA_DEVICE_MODEL_STR, "wpl9") == 0;
     const bool wpl17 = std::strcmp(HA_DEVICE_MODEL_STR, "wpl17") == 0;
     const bool wpla7 = std::strcmp(HA_DEVICE_MODEL_STR, "wpla7") == 0;
-    const uint8_t writeFirst = (wpl9 || wpl17 || wpla7) ? 0x40 : 0x90;
-    const uint8_t writeSecond = (wpl9 || wpl17 || wpla7) ? 0x01 : 0x00;
+    const uint8_t writeFirst = (wpl17 || wpla7) ? 0x40 : 0x90;
+    const uint8_t writeSecond = (wpl17 || wpla7) ? 0x01 : 0x00;
     fake_can().sent.clear();
     writeConfiguredSignal(cm_manager, "EINSTELL_SPEICHERSOLLTEMP", "49");
     REQUIRE(fake_can().sent.size() == 2);
@@ -50,13 +50,13 @@ TEST_CASE("configured DHW commands send short and extended register frames", "[r
     CHECK(fake_can().sent[1] == std::vector<uint8_t>{readFirst, readSecond, 0xfa, 0x0a, 0x06, 0, 0});
 }
 
-TEST_CASE("WPL9 discovery uses subscribed CAN-B command and state topics", "[routes][mqtt]") {
+TEST_CASE("WPL9 discovery uses the MANAGER command and state topics", "[routes][mqtt]") {
     if (std::strcmp(HA_DEVICE_MODEL_STR, "wpl9") != 0) return;
     for (size_t i : {0U, 1U}) {
         resetDiscoveryState();
         publishWritableNumberDiscovery(writableNumbers[i], true);
         std::string payload = mqttFindPayload("homeassistant/number/heatingpump/");
-        const std::string base = std::string("heatingpump/KESSEL_CANB/") + writableNumbers[i].signalName;
+        const std::string base = std::string("heatingpump/MANAGER/") + writableNumbers[i].signalName;
         CHECK(payload.find("\"command_topic\":\"" + base + "/set\"") != std::string::npos);
         CHECK(payload.find("\"state_topic\":\"" + base + "/state\"") != std::string::npos);
     }
@@ -74,12 +74,12 @@ TEST_CASE("WPL9 SG Ready adapter shares DHW destinations and keeps room writes",
     CHECK(fake_can().sent.empty());       // queued (#85)
     pacedWriteStep();
     REQUIRE(fake_can().sent.size() == 1);
-    REQUIRE(pendingReadbackCount == 1);   // settled read-back on the same CAN-B member
+    REQUIRE(pendingReadbackCount == 1);  // settled read-back on the same member
     fake_millis() += READBACK_SETTLE_MS;
     pendingReadbackStep();
     REQUIRE(fake_can().sent.size() == 2);
-    CHECK(fake_can().sent[0] == std::vector<uint8_t>{0x40, 1, 0x13, 1, 0xea, 0, 0});
-    CHECK(fake_can().sent[1] == std::vector<uint8_t>{0x41, 1, 0x13, 0, 0, 0, 0});
+    CHECK(fake_can().sent[0] == std::vector<uint8_t>{0x90, 0x00, 0x13, 1, 0xea, 0, 0});
+    CHECK(fake_can().sent[1] == std::vector<uint8_t>{0x91, 0x00, 0x13, 0, 0, 0, 0});
     pacedWriteCount = 0;
     pendingReadbackCount = 0;
     fake_can().sent.clear();
@@ -96,4 +96,32 @@ TEST_CASE("WPL9 SG Ready adapter shares DHW destinations and keeps room writes",
     pacedSentBefore = false;
     pendingReadbackCount = 0;
     fake_millis() = 0;
+}
+
+TEST_CASE("WPL9 heating curve is written and read on the MANAGER", "[routes][mqtt][can]") {
+    // Only the WPL9 profile routes the heating curve of circuit 1 to the MANAGER (0x480), the
+    // member signal_requests_wpl9.h polls HEIZKURVE (0x010e) from.
+    CHECK(kProfileWpl9.heatingCurveWritable());
+    CHECK_FALSE(kProfileGeneric.heatingCurveWritable());
+    CHECK_FALSE(kProfileWpl18e.heatingCurveWritable());
+    if (std::strcmp(HA_DEVICE_MODEL_STR, "wpl9") != 0) return;
+    size_t hk1 = WRITABLE_NUMBER_COUNT;
+    for (size_t i = 0; i < WRITABLE_NUMBER_COUNT; i++)
+        if (std::strcmp(writableNumbers[i].signalName, "HEIZKURVE") == 0 && writableNumbers[i].member != cm_mischermodul_3) hk1 = i;
+    REQUIRE(hk1 < WRITABLE_NUMBER_COUNT);
+    CHECK(getWritableNumberMember(writableNumbers[hk1]) == &CanMembers[cm_manager]);
+
+    resetDiscoveryState();
+    publishWritableNumberDiscovery(writableNumbers[hk1], true);
+    const std::string payload = mqttFindPayload("homeassistant/number/heatingpump/");
+    CHECK(payload.find("\"command_topic\":\"heatingpump/MANAGER/HEIZKURVE/set\"") != std::string::npos);
+    CHECK(payload.find("\"state_topic\":\"heatingpump/MANAGER/HEIZKURVE/state\"") != std::string::npos);
+
+    // et_cent_val: 0.35 is raw 35 (0x0023); 0x010e needs the extended index frame (0xfa).
+    fake_can().sent.clear();
+    CHECK(handleSetCommand("heatingpump/MANAGER/HEIZKURVE/set", "0.35"));
+    REQUIRE(fake_can().sent.size() == 2);  // write + read-back request
+    CHECK(fake_can().sent[0] == std::vector<uint8_t>{0x90, 0x00, 0xfa, 0x01, 0x0e, 0x00, 0x23});
+    CHECK(fake_can().sent[1] == std::vector<uint8_t>{0x91, 0x00, 0xfa, 0x01, 0x0e, 0x00, 0x00});
+    resetDiscoveryState();
 }
