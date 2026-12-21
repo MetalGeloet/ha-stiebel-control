@@ -32,6 +32,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 
 ### Changed
 
+- **WPL9: DHW setpoints (comfort / ECO) and the heating curve are written on the MANAGER (0x480).**
+  The `KESSEL_CANB` numbers did not change the WPM. A bus scan found the WPM's values (50.0 / 47.5 °C,
+  heating curve 0.32) on the MANAGER. The heating curve of circuit 1 is now a writable number on `wpl9`.
+  Writes are not yet confirmed on the display: test with a small change you can undo on the control
+  unit. Delete the old `number.*_kessel_canb_einstell_speichersolltemp*` entities in Home Assistant.
+  See [docs/WPL9.md](docs/WPL9.md#dhw-and-heating-curve-routing).
 - `wpla7` reads the WPM display counters (`wpmDisplayCounters`, `HA_HAS_WPM_DISPLAY_COUNTERS`) from
   HEIZMODUL_WPL (0x514), as `wpl9` does since #113: energy totals and day values, NHZ heat, compressor
   runtimes (0x4efb, 0x4efd, 0x4f06, whole hours) and the lifetime compressor starts (0x4ef0/0x4ef1). The

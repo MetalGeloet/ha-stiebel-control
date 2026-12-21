@@ -16,6 +16,7 @@
 #include "config.h"
 #include "signal_requests_base.h"
 
+// clang-format off: hand-aligned table, one changed row would reformat all of it (AGENTS.md)
 extern const SignalRequest signalRequests[] = {
     SIGNAL_REQUESTS_BASE  // date/time, EVU lock, operating mode, energy counters
 
@@ -30,9 +31,10 @@ extern const SignalRequest signalRequests[] = {
     {"WPVORLAUFIST",                  FREQ_30S,   cm_kessel       }, // Keep existing KESSEL flow-temperature feedback updating.
     {"SPEICHERSOLLTEMP",              FREQ_10MIN, cm_kessel       }, // Preserve the separate legacy KESSEL feedback; do not alias MANAGER.
 
-    // DHW settings: verified CAN-B feedback, matching writable discovery.
-    {"EINSTELL_SPEICHERSOLLTEMP",     FREQ_10MIN, cm_kessel_canb  },
-    {"EINSTELL_SPEICHERSOLLTEMP2",    FREQ_10MIN, cm_kessel_canb  },
+    // DHW settings (comfort / ECO) on the MANAGER: a bus scan on 2026-12-06 read 50.0 / 47.5 there,
+    // the WPM's own registers, like HEIZKURVE below. The KESSEL_CANB route did not change the WPM.
+    {"EINSTELL_SPEICHERSOLLTEMP",     FREQ_10MIN, cm_manager      },
+    {"EINSTELL_SPEICHERSOLLTEMP2",    FREQ_10MIN, cm_manager      },
 
     // ========================================================================
     // HEATING MODULE (0x500)
@@ -103,6 +105,7 @@ extern const SignalRequest signalRequests[] = {
     {"WAERMEERTRAG_2WE_HEIZ_SUM_KWH", FREQ_10MIN, cm_heizmodul_wpl},
     {"WAERMEERTRAG_2WE_WW_SUM_KWH",   FREQ_10MIN, cm_heizmodul_wpl},
 };
+// clang-format on
 
 extern const size_t SIGNAL_REQUEST_COUNT_VALUE = sizeof(signalRequests) / sizeof(SignalRequest);
 
