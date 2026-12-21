@@ -55,6 +55,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions: [Sem
 
 ### Fixed
 
+- **WPL9: DHW setpoints (comfort / ECO) can be set in 0.5 °C steps.** The numbers and the hot water
+  climate offered only whole degrees, while the WPM holds half degrees (47.5 / 55.5 °C in a bus scan).
 - Contributors: the format check (`tests/check_format.py`, also run by the agent stop hook) now fails
   when `git-clang-format` is not installed. Before, it reported "ok" without checking the C++ lines.
   Install the tools with `pip install -r requirements-ci.txt`.

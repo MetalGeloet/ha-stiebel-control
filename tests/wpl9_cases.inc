@@ -125,3 +125,41 @@ TEST_CASE("WPL9 heating curve is written and read on the MANAGER", "[routes][mqt
     CHECK(fake_can().sent[1] == std::vector<uint8_t>{0x91, 0x00, 0xfa, 0x01, 0x0e, 0x00, 0x00});
     resetDiscoveryState();
 }
+
+TEST_CASE("WPL9 DHW setpoints accept half degrees", "[routes][mqtt][can]") {
+    // Bus scan 2026-12-06: the WPM held 47.5 (0x0a06) and 55.5 (0x0013), et_dec_val (x10).
+    CHECK(kProfileWpl9.dhwHalfDegreeStep);
+    CHECK_FALSE(kProfileGeneric.dhwHalfDegreeStep);
+    CHECK_FALSE(kProfileWpl17.dhwHalfDegreeStep);
+    CHECK_FALSE(kProfileWpl13e.dhwHalfDegreeStep);
+    const bool wpl9 = std::strcmp(HA_DEVICE_MODEL_STR, "wpl9") == 0;
+    const std::string step = wpl9 ? "0.5" : "1";
+    for (size_t i : {0U, 1U}) {
+        REQUIRE(std::strncmp(writableNumbers[i].signalName, "EINSTELL_SPEICHERSOLLTEMP", 25) == 0);
+        resetDiscoveryState();
+        publishWritableNumberDiscovery(writableNumbers[i], true);
+        CHECK(mqttFindPayload("homeassistant/number/heatingpump/").find("\"step\":" + step + ",") != std::string::npos);
+    }
+    resetDiscoveryState();
+    publishClimateDiscoveries();
+    CHECK(mqttFindPayload("climate/heatingpump/stiebel_climate_warmwasser/config").find("\"temp_step\":" + step + ",") !=
+          std::string::npos);
+    // other numbers keep their table step
+    size_t room = WRITABLE_NUMBER_COUNT;
+    for (size_t i = 0; i < WRITABLE_NUMBER_COUNT; i++)
+        if (std::strcmp(writableNumbers[i].signalName, "RAUMSOLLTEMP_I") == 0) { room = i; break; }
+    REQUIRE(room < WRITABLE_NUMBER_COUNT);
+    CHECK(writableNumberStep(writableNumbers[room]) == writableNumbers[room].step);
+    if (!wpl9) { resetDiscoveryState(); return; }
+    // 47.5 is raw 475 (0x01db); 0x0a06 needs the extended index frame (0xfa).
+    fake_can().sent.clear();
+    CHECK(handleSetCommand("heatingpump/MANAGER/EINSTELL_SPEICHERSOLLTEMP2/set", "47.5"));
+    REQUIRE(fake_can().sent.size() == 2);  // write + read-back request
+    CHECK(fake_can().sent[0] == std::vector<uint8_t>{0x90, 0x00, 0xfa, 0x0a, 0x06, 0x01, 0xdb});
+    // 0x0013 fits the short index: 55.5 is raw 555 (0x022b)
+    fake_can().sent.clear();
+    CHECK(handleSetCommand("heatingpump/MANAGER/EINSTELL_SPEICHERSOLLTEMP/set", "55.5"));
+    REQUIRE(fake_can().sent.size() == 2);
+    CHECK(fake_can().sent[0] == std::vector<uint8_t>{0x90, 0x00, 0x13, 0x02, 0x2b, 0, 0});
+    resetDiscoveryState();
+}

@@ -94,6 +94,7 @@ struct ModelProfile {
     bool wpmProgramLabels = false;    // WPL9 controller mode vocabulary
     bool wpmDisplayCounters = false;  // WPM counter family at 0x514
     bool heatingCurveOnManager = false;  // heating curve HK1 written and read on the MANAGER (WPL9)
+    bool dhwHalfDegreeStep = false;      // DHW setpoints in 0.5 K steps (WPL9: WPM holds 47.5 / 55.5)
 
     constexpr bool heatingCurveWritable() const {
         return canBRoutes || wpmw2WritesVerified || heatingCurveOnManager;
@@ -102,7 +103,7 @@ struct ModelProfile {
 
 //                                       wpmw2  verified single canB   canBDhw perMember ignoreIws dhwActualCanb kesselVd kesselDefrost
 inline constexpr ModelProfile kProfileGeneric{false, false,   false, false, false,  false,    false,    false,        false,   false};
-inline constexpr ModelProfile kProfileWpl9{false, false, false, false, false, false, false, false, false, false, true, true, true};
+inline constexpr ModelProfile kProfileWpl9{false, false, false, false, false, false, false, false, false, false, true, true, true, true};
 inline constexpr ModelProfile kProfileWpl13e {true,  true,    false, false, false,  false,    true,     false,        false,   false};
 inline constexpr ModelProfile kProfileWpl17  {false, false,   true,  true,  false,  true,     false,    false,        false,   false};
 // WPL18E polls the wpl13e table; WPMW II writes are not checked on its display yet

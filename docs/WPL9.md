@@ -88,6 +88,9 @@ the same three settings on the WPM (`comfort_temperature_dhw`, `eco_temperature_
 MANAGER, the member that already carries the room setpoints and the operating mode.
 SG Ready uses the same route.
 
+The DHW setpoints use 0.5 K steps in Home Assistant, as the WPM stores them
+(et_dec_val: 47.5 is raw 475).
+
 Write acceptance and persistence of the DHW setpoints and the heating curve are
 not yet confirmed on the display. Test with a small change that can be undone on
 the control unit, and compare the read-back with the display.
