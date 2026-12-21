@@ -213,6 +213,15 @@ static std::set<std::string> discoveredWritableSelects;
 // ============================================================================
 
 // Discovery follows state ownership, which may differ from the write target.
+// Step shown in HA. WPL9: the WPM stores the DHW setpoints in 0.5 K (bus scan 2026-12-06 read
+// 47.5 and 55.5, et_dec_val), so the 1 K default of the table row would hide half degrees.
+inline float writableNumberStep(const WritableNumberConfig& config) {
+    if (kModel.dhwHalfDegreeStep && (strcmp(config.signalName, "EINSTELL_SPEICHERSOLLTEMP") == 0 ||
+                                     strcmp(config.signalName, "EINSTELL_SPEICHERSOLLTEMP2") == 0))
+        return 0.5f;
+    return config.step;
+}
+
 static const CanMember* getWritableNumberMember(const WritableNumberConfig& config) {
     // WPMW II: the heating curve lives on the MANAGER, not on KESSEL_CANB
     // WPMW II heating circuit 2 settings stay on MISCHERMODUL_3 (no model routing)
@@ -360,7 +369,7 @@ void publishWritableNumberDiscovery(const WritableNumberConfig& config, bool for
             << "\"state_topic\":\"" << stateTopic << "\","
             << "\"min\":" << rangeMin << ","
             << "\"max\":" << rangeMax << ","
-            << "\"step\":" << config.step << ","
+            << "\"step\":" << writableNumberStep(config) << ","
             << "\"mode\":\"box\",";
     // Nur nicht-leere optionale Felder senden: HA verwirft sonst die ganze
     // Discovery (z. B. 'device_class':'' ist fuer 'number' ungueltig).
@@ -476,7 +485,7 @@ void publishClimateDiscoveries() {
         p << "{\"name\":\"" << LNAME_CLIMATE_WARMWASSER << "\",\"unique_id\":\"stiebel_climate_warmwasser\","
           << defaultEntityIdJson("climate", "stiebel_climate_warmwasser")
           << "\"modes\":[\"heat\"],\"temperature_unit\":\"C\"," << CLIMATE_MODE_STATE_JSON
-          << "\"min_temp\":" << writableNumberMin(writableNumberIndex(*dhw)) << ",\"max_temp\":" << writableNumberMax(writableNumberIndex(*dhw)) << ",\"temp_step\":" << dhw->step << ","
+          << "\"min_temp\":" << writableNumberMin(writableNumberIndex(*dhw)) << ",\"max_temp\":" << writableNumberMax(writableNumberIndex(*dhw)) << ",\"temp_step\":" << writableNumberStep(*dhw) << ","
           << "\"temperature_command_topic\":\"" HA_TOPIC_ROOT "/" << cm->Name << "/EINSTELL_SPEICHERSOLLTEMP/set\","
           << "\"temperature_state_topic\":\"" HA_TOPIC_ROOT "/" << cm->Name << "/EINSTELL_SPEICHERSOLLTEMP/state\","
           << "\"current_temperature_topic\":\"" HA_TOPIC_ROOT "/" << (dhwActualOnCanb ? "KESSEL_CANB" : "KESSEL") << "/SPEICHERISTTEMP/state\","
