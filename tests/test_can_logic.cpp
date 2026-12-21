@@ -1847,6 +1847,16 @@ TEST_CASE("WPMW II: IWS values and parameters carry read-only metadata (#52)", "
             // WPL-A 07: corrected after the display check (display 5.6 C at raw 56), see test_kelster.cpp
             if (std::string(r.name) == "VERDAMPFERISTTEMP_KOMPENSIERT") continue;
 #endif
+#if defined(HA_CONTROLLER_WPL9)
+            // WPL9: decoded like WPMW II since 5effbf4 (ElsterTable.h: tenths of degC, with metadata)
+            if (std::string(r.name) == "VERDAMPFERISTTEMP_KOMPENSIERT") {
+                CHECK(ei->Type == r.type);
+                REQUIRE(meta != nullptr);
+                CHECK(std::string(meta->haDeviceClass) == r.deviceClass);
+                CHECK(std::string(meta->unit) == r.unit);
+                continue;
+            }
+#endif
             CHECK(ei->Type == r.typeOther);
             CHECK(meta == nullptr);
             continue;
