@@ -147,10 +147,16 @@ TEST_CASE("WPL9 DHW setpoints accept half degrees", "[routes][mqtt][can]") {
     // other numbers keep their table step
     size_t room = WRITABLE_NUMBER_COUNT;
     for (size_t i = 0; i < WRITABLE_NUMBER_COUNT; i++)
-        if (std::strcmp(writableNumbers[i].signalName, "RAUMSOLLTEMP_I") == 0) { room = i; break; }
+        if (std::strcmp(writableNumbers[i].signalName, "RAUMSOLLTEMP_I") == 0) {
+            room = i;
+            break;
+        }
     REQUIRE(room < WRITABLE_NUMBER_COUNT);
     CHECK(writableNumberStep(writableNumbers[room]) == writableNumbers[room].step);
-    if (!wpl9) { resetDiscoveryState(); return; }
+    if (!wpl9) {
+        resetDiscoveryState();
+        return;
+    }
     // 47.5 is raw 475 (0x01db); 0x0a06 needs the extended index frame (0xfa).
     fake_can().sent.clear();
     CHECK(handleSetCommand("heatingpump/MANAGER/EINSTELL_SPEICHERSOLLTEMP2/set", "47.5"));
